@@ -1,9 +1,8 @@
 package com.cloudtech.biblioteca.repository;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.springframework.stereotype.Repository;
@@ -12,7 +11,7 @@ import com.cloudtech.biblioteca.model.Livro;
 
 @Repository
 public class LivroRepository {
-	private final ConcurrentHashMap<Long, Livro> livros = new ConcurrentHashMap<>();
+	private final ConcurrentSkipListMap<Long, Livro> livros = new ConcurrentSkipListMap<>();
 	private final AtomicLong proximoId = new AtomicLong(1);
 
 	public LivroRepository() {
@@ -26,9 +25,7 @@ public class LivroRepository {
 	}
 
 	public List<Livro> listar() {
-		return livros.values().stream()
-				.sorted(Comparator.comparingLong(livro -> livro.id().longValue()))
-				.toList();
+		return livros.values().stream().toList();
 	}
 
 	public Optional<Livro> buscarPorId(Long id) {
@@ -36,7 +33,10 @@ public class LivroRepository {
 	}
 
 	public Livro salvar(Livro livro) {
-		long id = livro.id() == null ? proximoId.getAndIncrement() : livro.id().longValue();
+		long id = livro.id();
+		if (id == 0) {
+			id = proximoId.getAndIncrement();
+		}
 		Livro livroSalvo = new Livro(id, livro.titulo(), livro.autor(), livro.editora(), livro.ano(),
 				livro.categoria(), livro.status());
 		livros.put(id, livroSalvo);

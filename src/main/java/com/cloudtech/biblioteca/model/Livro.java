@@ -1,7 +1,7 @@
 package com.cloudtech.biblioteca.model;
 
 public record Livro(
-		Long id,
+		long id,
 		String titulo,
 		String autor,
 		String editora,

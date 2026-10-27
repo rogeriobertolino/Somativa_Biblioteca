@@ -11,7 +11,7 @@ public record LivroRequest(
 		@Min(0) @Max(9999) int ano,
 		@NotBlank String categoria,
 		@NotBlank String status) {
-	public Livro paraLivro(Long id) {
+	public Livro paraLivro(long id) {
 		return new Livro(id, titulo, autor, editora, ano, categoria, status);
 	}
 }

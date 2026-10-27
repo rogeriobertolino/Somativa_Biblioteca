@@ -20,7 +20,7 @@ Suíte de integração executada no VS Code: 5 testes passaram, 0 falharam. A co
 
 ## Versionamento e publicação
 
-- Repositório local Git: será criado com o projeto.
+- Repositório local Git: criado na branch `master`, com commit inicial registrado.
 - Repositório GitHub: pendente de criação e configuração de um remoto autenticado; nenhum link público foi gerado.
 - Aplicação hospedada na web: pendente de configuração de uma plataforma de deploy.
 

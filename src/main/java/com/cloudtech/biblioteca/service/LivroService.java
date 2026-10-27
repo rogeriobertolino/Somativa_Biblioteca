@@ -28,7 +28,7 @@ public class LivroService {
 	}
 
 	public Livro cadastrar(LivroRequest request) {
-		return repository.salvar(request.paraLivro(null));
+		return repository.salvar(request.paraLivro(0));
 	}
 
 	public Livro alterar(Long id, LivroRequest request) {
