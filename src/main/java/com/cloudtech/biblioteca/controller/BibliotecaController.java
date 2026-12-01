@@ -47,7 +47,8 @@ public class BibliotecaController {
 		return service.alterar(id, request);
 	}
 
-	@GetMapping("/livros/{id}")
+	// Aceita somente números, para não confundir /livros/cadastrar com um ID.
+	@GetMapping("/livros/{id:[0-9]+}")
 	public Livro buscarLivro(@PathVariable Long id) {
 		return service.buscarPorId(id);
 	}

@@ -158,6 +158,37 @@ class BibliotecaApplicationTests {
 				.andExpect(jsonPath("$.erros.ano").value("O ano é obrigatório"));
 	}
 
+	@Test
+	@DisplayName("Abrir endpoints de POST/PUT no navegador (GET) retorna 405 em JSON")
+	void deveInformarMetodoCorreto() throws Exception {
+		mockMvc.perform(get("/livros/cadastrar").accept(MediaType.TEXT_HTML, MediaType.ALL))
+				.andExpect(status().isMethodNotAllowed())
+				.andExpect(header().string("Allow", "POST"))
+				.andExpect(jsonPath("$.mensagem").value("Método GET não permitido neste endpoint. Use: POST"));
+		mockMvc.perform(get("/livros/alterar/1").accept(MediaType.TEXT_HTML, MediaType.ALL))
+				.andExpect(status().isMethodNotAllowed())
+				.andExpect(header().string("Allow", "PUT"));
+	}
+
+	@Test
+	@DisplayName("JSON malformado ou ID inválido retorna 400 com mensagem")
+	void deveRejeitarJsonOuIdInvalido() throws Exception {
+		cadastrar("{").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.mensagem").value("Corpo da requisição ausente ou JSON inválido"));
+		mockMvc.perform(put("/livros/alterar/abc")
+						.contentType(MediaType.APPLICATION_JSON).content(LIVRO_ALTERADO))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.mensagem").value("O ID informado é inválido"));
+	}
+
+	@Test
+	@DisplayName("Endpoint inexistente retorna 404 com mensagem")
+	void deveInformarEndpointInexistente() throws Exception {
+		mockMvc.perform(get("/livros/abc"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.mensagem").value("Endpoint não encontrado. Consulte /documentacao"));
+	}
+
 	private ResultActions cadastrar(String json) throws Exception {
 		return mockMvc.perform(post("/livros/cadastrar").contentType(MediaType.APPLICATION_JSON).content(json));
 	}
