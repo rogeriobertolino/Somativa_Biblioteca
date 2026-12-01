@@ -2,8 +2,8 @@
 
 API REST de gerenciamento do acervo, em Java 25 e Spring Boot 4.1.2. Os itens marcados com **[PREENCHER]** dependem da publicação e das capturas de tela.
 
-- Repositório GitHub: **[PREENCHER: link]**
-- URL pública na Railway: **[PREENCHER: link]**
+- Repositório GitHub: https://github.com/rogeriobertolino/Somativa_Biblioteca
+- URL pública na Railway: https://somativabiblioteca-production.up.railway.app
 
 ## 1. Endpoints
 
@@ -44,7 +44,7 @@ Corpo do PUT:
 
 ## 3. Testes automatizados – JUnit 5 e MockMvc
 
-Resultado local de `mvn package`: **12 testes executados, 0 falhas, 0 erros**.
+Resultado local de `mvn package`: **15 testes executados, 0 falhas, 0 erros**.
 
 | Nº | Requisito | Teste |
 | --- | --- | --- |
@@ -59,11 +59,32 @@ Resultado local de `mvn package`: **12 testes executados, 0 falhas, 0 erros**.
 | + | Campos vazios | `deveRejeitarCamposVazios` |
 | + | Status inválido | `deveRejeitarStatusInvalido` |
 | + | Ano ausente | `deveRejeitarAnoAusente` |
+| + | Método HTTP incorreto | `deveInformarMetodoCorreto` |
+| + | JSON ou ID inválido | `deveRejeitarJsonOuIdInvalido` |
+| + | Endpoint inexistente | `deveInformarEndpointInexistente` |
 | + | Persistência em arquivo | `deveManterOsLivrosNoArquivoAposReiniciar` |
 
 Código-fonte: [BibliotecaApplicationTests.java](src/test/java/com/cloudtech/biblioteca/BibliotecaApplicationTests.java) e [LivroRepositoryTests.java](src/test/java/com/cloudtech/biblioteca/repository/LivroRepositoryTests.java).
 
-Print da execução: **[PREENCHER]**
+### Resultado da execução
+
+Execução de `mvn test`:
+
+![mvn test com BUILD SUCCESS](evidencias/testes-automatizados/01-mvn-test-build-success.png)
+
+Resultado por teste, extraído do relatório do Maven Surefire:
+
+![Resultado por teste](evidencias/testes-automatizados/02-resultado-por-teste.png)
+
+### Código-fonte dos testes
+
+![Testes 1 e 2](evidencias/testes-automatizados/03-codigo-testes-1-e-2.png)
+
+![Testes 3 a 5](evidencias/testes-automatizados/04-codigo-testes-3-a-5.png)
+
+![Testes 6 e 7](evidencias/testes-automatizados/05-codigo-testes-6-e-7.png)
+
+![Testes extras](evidencias/testes-automatizados/06-codigo-testes-extras.png)
 
 ## 4. Versionamento – Git e GitHub
 

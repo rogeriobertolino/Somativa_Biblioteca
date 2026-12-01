@@ -28,6 +28,8 @@ A API fica disponível em `http://localhost:8080`.
 | PUT | `/livros/alterar/{id}` | Altera um livro | 200, 400, 404 |
 | GET | `/documentacao` | Lista os endpoints | 200 |
 
+Abrir no navegador os endpoints de POST ou PUT retorna 405, pois o navegador envia GET. Para testá-los, use o Thunder Client.
+
 Corpo do cadastro e da alteração:
 
 ```json
@@ -62,7 +64,7 @@ src/main/java/com/cloudtech/biblioteca/
 mvn test
 ```
 
-São 12 testes com JUnit 5: 11 usam MockMvc nos endpoints e 1 verifica a persistência em arquivo.
+São 15 testes com JUnit 5: 14 usam MockMvc nos endpoints e 1 verifica a persistência em arquivo.
 
 ## Integração contínua
 
