@@ -1,0 +1,48 @@
+name: Integração Contínua
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-e-testes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código-fonte
+        uses: actions/checkout@v5
+
+      - name: Configurar o Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Instalar as dependências
+        run: mvn -B dependency:go-offline
+
+      - name: Compilar a aplicação
+        run: mvn -B compile
+
+      - name: Executar os testes (JUnit 5 e MockMvc)
+        run: mvn -B test
+
+      - name: Gerar o JAR
+        run: mvn -B package -DskipTests
+
+      - name: Publicar o JAR
+        uses: actions/upload-artifact@v5
+        with:
+          name: biblioteca-digital
+          path: target/*.jar
+          if-no-files-found: error
+
+      - name: Publicar o resultado dos testes
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: resultado-dos-testes
+          path: target/surefire-reports/
