@@ -1,26 +1,55 @@
 package com.cloudtech.biblioteca;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.file.Path;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 class BibliotecaApplicationTests {
+	private static final String LIVRO_NOVO = """
+			{"titulo":"Banco de Dados para Iniciantes","autor":"Maria Souza","editora":"EduTech",
+			"ano":2023,"categoria":"Informática","status":"Disponível"}
+			""";
+	private static final String LIVRO_ALTERADO = """
+			{"titulo":"Banco de Dados Essencial","autor":"Maria Souza","editora":"EduTech",
+			"ano":2024,"categoria":"Banco de Dados","status":"Emprestado"}
+			""";
+
+	@TempDir
+	static Path pasta;
+
 	@Autowired
 	private MockMvc mockMvc;
 
+	@DynamicPropertySource
+	static void usarArquivoTemporario(DynamicPropertyRegistry registry) {
+		registry.add("biblioteca.arquivo", () -> pasta.resolve("livros.json").toString());
+	}
+
 	@Test
-	void deveExibirMensagemDeBoasVindas() throws Exception {
+	@DisplayName("1. GET / retorna 200 e boas-vindas")
+	void deveExibirPaginaInicial() throws Exception {
 		mockMvc.perform(get("/"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.mensagem").value(
@@ -28,64 +57,108 @@ class BibliotecaApplicationTests {
 	}
 
 	@Test
-	void deveDocumentarOsEndpoints() throws Exception {
-		mockMvc.perform(get("/documentacao"))
+	@DisplayName("2. GET /livros retorna 200 e a lista de livros")
+	void deveListarLivros() throws Exception {
+		mockMvc.perform(get("/livros"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.endpoints.length()").value(6))
-				.andExpect(jsonPath("$.endpoints[0]").value("/"))
-				.andExpect(jsonPath("$.endpoints[5]").value("/documentacao"));
+				.andExpect(jsonPath("$").isArray())
+				.andExpect(jsonPath("$[*].titulo", hasItem("Introdução à Programação")));
 	}
 
 	@Test
-	void deveCadastrarConsultarListarEAlterarLivro() throws Exception {
-		String livroNovo = """
-				{"titulo":"Banco de Dados para Iniciantes","autor":"Maria Souza","editora":"EduTech",
-				"ano":2023,"categoria":"Informática","status":"Disponível"}
-				""";
-
-		MvcResult cadastro = mockMvc.perform(post("/livros/cadastrar")
-					.contentType(MediaType.APPLICATION_JSON)
-					.content(livroNovo))
+	@DisplayName("3. POST /livros/cadastrar retorna 201 e o livro passa a ser listado")
+	void deveCadastrarLivro() throws Exception {
+		String localizacao = cadastrar(LIVRO_NOVO)
 				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.id").isNumber())
+				.andExpect(header().string("Location", matchesPattern("/livros/\\d+")))
 				.andExpect(jsonPath("$.titulo").value("Banco de Dados para Iniciantes"))
-				.andReturn();
+				.andReturn().getResponse().getHeader("Location");
+		int id = Integer.parseInt(localizacao.substring("/livros/".length()));
 
-		String localizacao = cadastro.getResponse().getHeader("Location");
-		long id = Long.parseLong(localizacao.substring(localizacao.lastIndexOf('/') + 1));
+		mockMvc.perform(get("/livros")).andExpect(jsonPath("$[*].id", hasItem(id)));
+	}
 
-		mockMvc.perform(get("/livros"))
+	@Test
+	@DisplayName("4. GET /livros/{id} retorna os dados do livro")
+	void deveConsultarLivroPorId() throws Exception {
+		mockMvc.perform(get("/livros/{id}", 2))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$[?(@.id == " + id + ")].titulo").value("Banco de Dados para Iniciantes"));
+				.andExpect(jsonPath("$.id").value(2))
+				.andExpect(jsonPath("$.titulo").value("Redes de Computadores"))
+				.andExpect(jsonPath("$.autor").value("Carlos Mendes"))
+				.andExpect(jsonPath("$.editora").value("Net Books"))
+				.andExpect(jsonPath("$.ano").value(2021))
+				.andExpect(jsonPath("$.categoria").value("Redes"))
+				.andExpect(jsonPath("$.status").value("Disponível"));
+	}
 
-		mockMvc.perform(get("/livros/{id}", id))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.categoria").value("Informática"));
-
-		String livroAtualizado = """
-				{"titulo":"Banco de Dados Essencial","autor":"Maria Souza","editora":"EduTech",
-				"ano":2024,"categoria":"Banco de Dados","status":"Emprestado"}
-				""";
+	@Test
+	@DisplayName("5. PUT /livros/alterar/{id} retorna 200 e grava a alteração")
+	void deveAtualizarLivro() throws Exception {
+		String localizacao = cadastrar(LIVRO_NOVO).andReturn().getResponse().getHeader("Location");
+		String id = localizacao.substring("/livros/".length());
 
 		mockMvc.perform(put("/livros/alterar/{id}", id)
-					.contentType(MediaType.APPLICATION_JSON)
-					.content(livroAtualizado))
-				.andExpect(status().isOk())
+						.contentType(MediaType.APPLICATION_JSON).content(LIVRO_ALTERADO))
+				.andExpect(status().isOk());
+
+		mockMvc.perform(get(localizacao))
 				.andExpect(jsonPath("$.titulo").value("Banco de Dados Essencial"))
+				.andExpect(jsonPath("$.ano").value(2024))
+				.andExpect(jsonPath("$.categoria").value("Banco de Dados"))
 				.andExpect(jsonPath("$.status").value("Emprestado"));
 	}
 
 	@Test
-	void deveRetornar404ParaLivroInexistente() throws Exception {
+	@DisplayName("6. GET de ID inexistente retorna 404")
+	void deveRetornar404AoConsultarLivroInexistente() throws Exception {
 		mockMvc.perform(get("/livros/999999"))
-			.andExpect(status().isNotFound());
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.mensagem").value("Livro não encontrado"));
 	}
 
 	@Test
-	void deveRejeitarCadastroComCamposObrigatoriosVazios() throws Exception {
-		mockMvc.perform(post("/livros/cadastrar")
-					.contentType(MediaType.APPLICATION_JSON)
-					.content("{\"titulo\":\"\",\"autor\":\"\",\"editora\":\"\",\"ano\":2023,\"categoria\":\"\",\"status\":\"\"}"))
-				.andExpect(status().isBadRequest());
+	@DisplayName("7. GET /documentacao retorna os endpoints")
+	void deveDocumentarOsEndpoints() throws Exception {
+		mockMvc.perform(get("/documentacao"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.endpoints", contains("/", "/livros", "/livros/cadastrar",
+						"/livros/alterar/{id}", "/livros/{id}", "/documentacao")));
+	}
+
+	@Test
+	@DisplayName("PUT de ID inexistente retorna 404")
+	void deveRetornar404AoAlterarLivroInexistente() throws Exception {
+		mockMvc.perform(put("/livros/alterar/999999")
+						.contentType(MediaType.APPLICATION_JSON).content(LIVRO_ALTERADO))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	@DisplayName("Campos vazios retornam 400")
+	void deveRejeitarCamposVazios() throws Exception {
+		cadastrar("{\"titulo\":\"\",\"autor\":\"\",\"editora\":\"\",\"ano\":2023,\"categoria\":\"\",\"status\":\"\"}")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.erros.titulo").value("O título é obrigatório"));
+	}
+
+	@Test
+	@DisplayName("Status diferente de Disponível/Emprestado retorna 400")
+	void deveRejeitarStatusInvalido() throws Exception {
+		cadastrar(LIVRO_NOVO.replace("Disponível", "Perdido"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.erros.status").value("O status deve ser Disponível ou Emprestado"));
+	}
+
+	@Test
+	@DisplayName("Ano ausente retorna 400")
+	void deveRejeitarAnoAusente() throws Exception {
+		cadastrar(LIVRO_NOVO.replace("\"ano\":2023,", ""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.erros.ano").value("O ano é obrigatório"));
+	}
+
+	private ResultActions cadastrar(String json) throws Exception {
+		return mockMvc.perform(post("/livros/cadastrar").contentType(MediaType.APPLICATION_JSON).content(json));
 	}
 }
